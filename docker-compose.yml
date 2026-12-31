@@ -1,56 +1,77 @@
+# Local development only. Direct Qdrant and LiteLLM ports are deliberately not
+# published. Set both secrets in the ignored repo-root .env before starting.
 services:
-  ### Vector DB (Qdrant)
   qdrant:
-    image: qdrant/qdrant
+    image: qdrant/qdrant:latest@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23
     container_name: qdrant-vcell
-    ports:
-      - "6333:6333"     # REST API
-      - "6334:6334"     # gRPC API
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in the repo-root .env}
+    networks:
+      - vector
     volumes:
       - qdrant-data:/qdrant/storage
     restart: unless-stopped
 
-  ### LiteLLM Proxy (OpenAI-compatible LLM gateway)
   litellm:
-    image: ghcr.io/berriai/litellm:main-stable
+    image: ghcr.io/berriai/litellm:main-stable@sha256:3da50b8ad7c69c7188b1da1bde3c42f0b60d87abdf4d931a374e916dfc041c31
     container_name: litellm-vcellai
-    ports:
-      - "4000:4000"
+    networks:
+      - proxy
     volumes:
-      - ./litellm_config.yaml:/app/config.yaml
+      - ./litellm_config.yaml:/app/config.yaml:ro
     env_file:
       - ./litellm.env
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY in the repo-root .env}
     command: --config /app/config.yaml
     restart: unless-stopped
 
-  ### Backend (FastAPI with Poetry)
   backend:
     build: ./backend
     container_name: vcell-backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    networks:
+      - web
+      - vector
+      - proxy
     depends_on:
       - qdrant
+      - litellm
     volumes:
-      - ./backend:/app 
+      - ./backend:/app
     command: ["sh", "-c", "poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     environment:
-      - QDRANT_URL=http://qdrant:6333
+      LOCAL_COMPOSE_SECURITY: "true"
+      FRONTEND_URL: http://localhost:3000
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in the repo-root .env}
+      LITELLM_URL: http://litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY in the repo-root .env}
     env_file:
       - ./backend/.env
 
-  ### Frontend (Next.js)
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
     container_name: frontend-vcell
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
+    networks:
+      - web
     depends_on:
       - backend
     env_file:
       - ./frontend/.env
+
+networks:
+  web:
+  vector:
+    internal: true
+  proxy:
 
 volumes:
   qdrant-data:

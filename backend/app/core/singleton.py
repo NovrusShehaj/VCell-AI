@@ -37,7 +37,10 @@ def get_embeddings_client():
 def connect_qdrant():
     global qdrant_client
     if qdrant_client is None:
-        qdrant_client = QdrantClient(url=settings.QDRANT_URL)
+        key = settings.QDRANT_API_KEY
+        qdrant_client = QdrantClient(
+            url=settings.QDRANT_URL, api_key=key.get_secret_value() if key else None
+        )
     return qdrant_client
 
 

@@ -32,3 +32,6 @@ qdrant_storage
 # repo-root docker-compose secrets file — anchored with a leading slash so it does
 # NOT also ignore the non-secret kustomize/config/*/litellm.env config files.
 /litellm.env
+
+# Local Compose credential interpolation (never commit the real root .env).
+/.env

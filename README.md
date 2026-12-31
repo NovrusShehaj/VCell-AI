@@ -75,12 +75,18 @@ VCell-GSoC/
 2. **Set up environment variables**
    ```bash
    # Copy and configure environment files
+   cp .env.example .env
+   chmod 600 .env
    cp backend/.env.example backend/.env
    cp frontend/.env.example frontend/.env
+   cp litellm.env.example litellm.env
+   # Set distinct random QDRANT_API_KEY and LITELLM_MASTER_KEY in .env.
+   # Configure provider/auth settings in the service files as needed.
    ```
 
 3. **Start all services**
    ```bash
+   docker compose config --quiet
    docker compose up --build -d
    ```
 
@@ -88,7 +94,12 @@ VCell-GSoC/
    - Frontend: http://localhost:3000
    - Backend API: http://localhost:8000
    - API Documentation (SWAGGER): http://localhost:8000/docs
-   - Qdrant Dashboard: http://localhost:6333/dashboard
+   - Qdrant and LiteLLM: internal Docker networks only, not host-published.
+
+   The stack is intended for single-user local development, not production or
+   LAN exposure. See [local Compose security](docs/local-compose-security.md)
+   for credential setup, pinned images, mocked verification and remaining
+   deployment gates.
 
 ### Local Development
 

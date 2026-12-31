@@ -65,7 +65,7 @@ When these environment variables are set, the backend automatically integrates w
 
 ### 2.3 View Langfuse Dashboard
 
-Open your Langfuse dashboard at your hosted URL or `http://localhost:6333`.
+Open your Langfuse dashboard at your configured Langfuse project URL or local instance URL.
 
 You can monitor:
 
@@ -223,7 +223,14 @@ pnpm dev
 ### 5.4 Using Docker Compose (Alternative)
 
 ```bash
-# From project root
+# From project root; make sure the ignored service env files also exist.
+cp .env.example .env
+chmod 600 .env
+cp litellm.env.example litellm.env
+cp frontend/.env.example frontend/.env
+# Set distinct random QDRANT_API_KEY and LITELLM_MASTER_KEY in .env,
+# and complete backend/.env, frontend/.env, litellm.env.
+docker compose config --quiet
 docker compose up --build -d
 ```
 
@@ -234,7 +241,9 @@ Once everything is running:
 - **Frontend**: http://localhost:3000
 - **Backend API**: http://localhost:8000
 - **API Documentation**: http://localhost:8000/docs
-- **Qdrant Dashboard**: http://localhost:6333/dashboard
+- **Qdrant / LiteLLM**: internal Docker networks only. No default host ports or
+  public dashboards. See [local Compose security](docs/local-compose-security.md)
+  for approved local setup and migration guidance.
 - **Langfuse Dashboard**: Check your Langfuse project URL
 
 ## Troubleshooting

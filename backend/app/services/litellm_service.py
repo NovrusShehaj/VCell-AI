@@ -18,10 +18,11 @@ async def provision_user(auth0_sub: str, email: str) -> str:
     Returns:
         str: The virtual key ("sk-...") LiteLLM generated for this user.
     """
+    master_key = settings.require_litellm_master_key()
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
             f"{settings.LITELLM_URL}/user/new",
-            headers={"Authorization": f"Bearer {settings.LITELLM_MASTER_KEY}"},
+            headers={"Authorization": f"Bearer {master_key}"},
             json={
                 "user_id": auth0_sub,
                 "user_email": email,
@@ -36,7 +37,9 @@ async def provision_user(auth0_sub: str, email: str) -> str:
     return data["key"]
 
 
-async def get_or_create_virtual_key(auth0_sub: str, email: str, supabase: Client) -> str:
+async def get_or_create_virtual_key(
+    auth0_sub: str, email: str, supabase: Client
+) -> str:
     """
     Return the user's existing LiteLLM virtual key, provisioning a new one if
     none is stored in Supabase yet.
@@ -56,7 +59,9 @@ async def get_or_create_virtual_key(auth0_sub: str, email: str, supabase: Client
         .limit(1)
         .execute()
     )
-    existing_key = response.data[0].get("litellm_virtual_key") if response.data else None
+    existing_key = (
+        response.data[0].get("litellm_virtual_key") if response.data else None
+    )
     if existing_key:
         return existing_key
 
@@ -80,10 +85,11 @@ async def get_user_budget_info(auth0_sub: str) -> dict:
     Returns:
         dict: spend, max_budget, and remaining_budget for the user.
     """
+    master_key = settings.require_litellm_master_key()
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.get(
             f"{settings.LITELLM_URL}/user/info",
-            headers={"Authorization": f"Bearer {settings.LITELLM_MASTER_KEY}"},
+            headers={"Authorization": f"Bearer {master_key}"},
             params={"user_id": auth0_sub},
         )
         response.raise_for_status()

@@ -46,7 +46,7 @@ async def startup_event():
 # CORS setup
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[settings.FRONTEND_URL] if settings.LOCAL_COMPOSE_SECURITY else ["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

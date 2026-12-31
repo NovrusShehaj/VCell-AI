@@ -29,7 +29,7 @@ def _key_for_model(virtual_key: str, model: str) -> str:
     key would just fail again. Use the unconstrained master key instead.
     """
     if model == LOCAL_MODEL and settings.LITELLM_MASTER_KEY:
-        return settings.LITELLM_MASTER_KEY
+        return settings.require_litellm_master_key()
     return virtual_key
 
 
