@@ -1,15 +1,28 @@
+import os
+
 import pytest
 
-# This tells pytest that all tests in the file should run in asyncio mode.
-pytestmark = pytest.mark.asyncio
+# Live upstream VCell requests are opt-in; do not make them on ordinary PR CI.
+_RUN_VCELL_TESTS = os.getenv("RUN_VCELL_INTEGRATION_TESTS") == "1"
+pytestmark = [
+    pytest.mark.asyncio,
+    pytest.mark.skipif(
+        not _RUN_VCELL_TESTS,
+        reason="Live VCell integration tests; set RUN_VCELL_INTEGRATION_TESTS=1 to run",
+    ),
+]
 
-from app.services.vcelldb_service import (
-    fetch_biomodels,
-    fetch_simulation_details,
-    get_vcml_file,
-    fetch_biomodel_applications_files,
-)
-from app.schemas.vcelldb_schema import BiomodelRequestParams, SimulationRequestParams
+if _RUN_VCELL_TESTS:
+    from app.services.vcelldb_service import (
+        fetch_biomodels,
+        fetch_simulation_details,
+        get_vcml_file,
+        fetch_biomodel_applications_files,
+    )
+    from app.schemas.vcelldb_schema import (
+        BiomodelRequestParams,
+        SimulationRequestParams,
+    )
 
 
 class TestVCellDBService:

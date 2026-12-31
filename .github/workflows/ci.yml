@@ -2,61 +2,35 @@ name: Backend CI
 
 on:
   push:
-    branches:
-      - main  # Runs on every push to the main branch
+    branches: [main]
   pull_request:
-    branches:
-      - main  # Runs on PR to the main branch
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
-
+    env:
+      RUN_LLM_INTEGRATION_TESTS: "0"
+      RUN_VCELL_INTEGRATION_TESTS: "0"
     steps:
-    - name: Checkout Repository
-      uses: actions/checkout@v4
-
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-
-    - name: Install Poetry
-      run: |
-        curl -sSL https://install.python-poetry.org | python3 -
-        export PATH="$HOME/.poetry/bin:$PATH"  # Ensure Poetry is in the PATH
-
-    - name: Change to Backend Directory
-      run: cd backend  # Change to the backend folder
-
-    - name: Install dependencies with Poetry
-      run: |
-        cd backend  # Change to the backend folder again if needed
-        poetry install --no-root # Install the dependencies using Poetry
-
-    - name: Create .env file with GitHub Secrets
-      run: |
-        echo "FRONTEND_URL=${{ secrets.FRONTEND_URL }}" >> backend/.env
-
-        # LLM Provider
-        echo "PROVIDER=${{ secrets.PROVIDER }}" >> backend/.env
-
-        # Azure OpenAI Configuration
-        echo "AZURE_API_VERSION=${{ secrets.AZURE_API_VERSION }}" >> backend/.env
-        echo "AZURE_ENDPOINT=${{ secrets.AZURE_ENDPOINT }}" >> backend/.env
-        echo "AZURE_API_KEY=${{ secrets.AZURE_API_KEY }}" >> backend/.env
-        echo "AZURE_DEPLOYMENT_NAME=${{ secrets.AZURE_DEPLOYMENT_NAME }}" >> backend/.env
-        echo "AZURE_EMBEDDING_DEPLOYMENT_NAME=${{ secrets.AZURE_EMBEDDING_DEPLOYMENT_NAME }}" >> backend/.env
-
-        # Qdrant Configuration
-        echo "QDRANT_URL=${{ secrets.QDRANT_URL }}" >> backend/.env
-        echo "QDRANT_COLLECTION_NAME=${{ secrets.QDRANT_COLLECTION_NAME }}" >> backend/.env
-
-        # Langfuse Configuration
-        echo "LANGFUSE_SECRET_KEY=${{ secrets.LANGFUSE_SECRET_KEY }}" >> backend/.env
-        echo "LANGFUSE_PUBLIC_KEY=${{ secrets.LANGFUSE_PUBLIC_KEY }}" >> backend/.env
-        echo "LANGFUSE_HOST=${{ secrets.LANGFUSE_HOST }}" >> backend/.env
-    - name: Run Tests with Poetry
-      run: |
-        cd backend
-        poetry run pytest tests/ --maxfail=1 --disable-warnings -q
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify local Compose without starting containers
+        run: python -m unittest discover -s tests -p test_compose_security.py -v
+      - name: Install Poetry
+        run: python -m pip install poetry
+      - name: Install dependencies with Poetry
+        working-directory: backend
+        run: poetry install --no-root
+      - name: Run offline backend tests
+        working-directory: backend
+        run: poetry run pytest tests/ --maxfail=1 --disable-warnings -q
